@@ -32,6 +32,10 @@ const server=http.createServer((req,res)=>{
  const redirect=to=>{res.writeHead(302,{Location:to});res.end()};
  let body='';req.on('data',c=>body+=c);req.on('end',()=>{
   const form=new URLSearchParams(body);
+  if(url.pathname==='/api/posts'&&req.method==='POST'){
+    if(!process.env.PUBLISH_TOKEN||req.headers.authorization!=='Bearer '+process.env.PUBLISH_TOKEN){res.writeHead(401,{'Content-Type':'application/json'});return res.end('{"error":"unauthorized"}');}
+    try{const j=JSON.parse(body);const post={id:Date.now().toString(36),title:j.title||'无标题',desc:j.desc||'',url:j.url||'',content:j.content||''};db.posts.unshift(post);save();res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:true,id:post.id}));}catch(e){res.writeHead(400,{'Content-Type':'application/json'});return res.end('{"error":"bad json"}');}
+  }
   if(url.pathname==='/')return send(home());
   let m=url.pathname.match(/^\/post\/([\w-]+)$/);
   if(m){const p=db.posts.find(x=>x.id===m[1]);return p?send(postPage(p)):send(page('<p>帖子不存在</p>'),404);}
